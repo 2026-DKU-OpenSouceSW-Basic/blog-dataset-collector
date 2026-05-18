@@ -27,7 +27,7 @@ display_count = 1
 
 
 # 광고/바이럴 판별 키워드 설정
-TARGET_KEYWORDS = ["업체", "소정", "대가", "서포터즈", '협찬']
+TARGET_KEYWORDS = ["업체", "소정", "대가", "서포터즈", '협찬', '지원']
 
 params = {
     "query": keyword,
