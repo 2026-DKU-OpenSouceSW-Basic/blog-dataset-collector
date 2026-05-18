@@ -1,7 +1,7 @@
-#pip install selenium
-#pip install webdriver_manager
-#pip install paddlepaddle==2.6.2
-#pip install paddleocr==2.8.1
+# pip install selenium
+# pip install webdriver_manager
+# pip install paddlepaddle==2.6.2
+# pip install paddleocr==2.8.1
 
 import json
 import os
@@ -27,23 +27,16 @@ display_count = 1
 
 
 # 광고/바이럴 판별 키워드 설정
-TARGET_KEYWORDS = ["업체", "소정", "대가", "서포터즈", '협찬', '지원']
+TARGET_KEYWORDS = ["업체", "소정", "대가", "서포터즈", "협찬", "지원"]
 
-params = {
-    "query": keyword,
-    "display": display_count,
-    "sort": "sim"
-}
+params = {"query": keyword, "display": display_count, "sort": "sim"}
 
-headers = {
-    "X-Naver-Client-Id": client_id,
-    "X-Naver-Client-Secret": client_secret
-}
+headers = {"X-Naver-Client-Id": client_id, "X-Naver-Client-Secret": client_secret}
 
 
 # OCR 및 브라우저 초기화
 print("\nOCR 모델을 로드합니다... (초기 로딩에 시간이 걸릴 수 있습니다)")
-ocr = PaddleOCR(lang='korean', use_textline_orientation=True, use_mkldnn=False)
+ocr = PaddleOCR(lang="korean", use_textline_orientation=True, use_mkldnn=False)
 
 chrome_options = Options()
 chrome_options.add_argument("--headless")
@@ -51,8 +44,9 @@ chrome_options.add_argument("--no-sandbox")
 chrome_options.add_argument("--disable-dev-shm-usage")
 
 print("브라우저를 실행합니다...")
-driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
-
+driver = webdriver.Chrome(
+    service=Service(ChromeDriverManager().install()), options=chrome_options
+)
 
 
 # 이미지 URL을 다운로드 및 OCR 분석 후 텍스트 반환
@@ -80,6 +74,7 @@ def extract_text_from_image(img_url):
 
     return ""
 
+
 # 블로그 URL에서 제목과 본문 추출.
 def get_blog_data(blog_url):
     try:
@@ -91,7 +86,11 @@ def get_blog_data(blog_url):
         # 제목
         title_element = WebDriverWait(driver, 5).until(
             EC.presence_of_element_located(
-                (By.CSS_SELECTOR, "h2.se-title-text, h2.title, div.se-title-text, span.se-combined-title-text"))
+                (
+                    By.CSS_SELECTOR,
+                    "h2.se-title-text, h2.title, div.se-title-text, span.se-combined-title-text",
+                )
+            )
         )
         title = title_element.get_attribute("title")
         if not title or title.strip() == "":
@@ -99,7 +98,9 @@ def get_blog_data(blog_url):
 
         # 본문
         content_element = WebDriverWait(driver, 5).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "div.se-main-container, div.post_ct"))
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "div.se-main-container, div.post_ct")
+            )
         )
 
         js_script = """
@@ -115,7 +116,7 @@ def get_blog_data(blog_url):
         content = content_element.text
 
         # 이미지 처리
-        pattern = re.compile(r'\[NAVER_IMG_URL:(.*?)\]')
+        pattern = re.compile(r"\[NAVER_IMG_URL:(.*?)\]")
         matches = pattern.findall(content)
 
         if matches:
@@ -127,7 +128,9 @@ def get_blog_data(blog_url):
             else:
                 target_indices.update([0, 1, total_imgs - 1])
 
-            print(f"  -> 총 {total_imgs}개의 이미지 중 앞뒤 {len(target_indices)}개만 OCR을 수행합니다.")
+            print(
+                f"  -> 총 {total_imgs}개의 이미지 중 앞뒤 {len(target_indices)}개만 OCR을 수행합니다."
+            )
 
         for i, img_url in enumerate(matches):
             if i in target_indices and img_url:
@@ -155,8 +158,8 @@ blog_results = []
 if response.status_code == 200:
     data = response.json()
 
-    for idx, item in enumerate(data['items'], start=1):
-        raw_link = item['link']
+    for idx, item in enumerate(data["items"], start=1):
+        raw_link = item["link"]
         print(f"\n[{idx}/{display_count}] 블로그 수집 중: {raw_link}")
 
         scraped_title, scraped_content = get_blog_data(raw_link)
@@ -164,7 +167,7 @@ if response.status_code == 200:
         label = 0
         detected_sentences = []
 
-        lines = scraped_content.split('\n')
+        lines = scraped_content.split("\n")
         for line in lines:
             line_stripped = line.strip()
             if not line_stripped:
@@ -189,7 +192,7 @@ if response.status_code == 200:
             "title": scraped_title,
             "link": raw_link,
             "body": scraped_content,
-            "label": label
+            "label": label,
         }
         blog_results.append(blog_item)
 
@@ -211,8 +214,10 @@ if blog_results:
         except json.JSONDecodeError:
             pass
 
-    existing_links = {item['link'] for item in existing_data}
-    new_data_filtered = [item for item in blog_results if item['link'] not in existing_links]
+    existing_links = {item["link"] for item in existing_data}
+    new_data_filtered = [
+        item for item in blog_results if item["link"] not in existing_links
+    ]
     existing_data.extend(new_data_filtered)
 
     with open(target_filename, "w", encoding="utf-8") as f:
@@ -220,7 +225,9 @@ if blog_results:
 
     print("\n" + "=" * 50)
     if new_data_filtered:
-        print(f"새로운 데이터 {len(new_data_filtered)}건 누적 저장 완료! (총 누적: {len(existing_data)}건)")
+        print(
+            f"새로운 데이터 {len(new_data_filtered)}건 누적 저장 완료! (총 누적: {len(existing_data)}건)"
+        )
     else:
         print(f"추가할 새로운 데이터가 없습니다. (총 누적: {len(existing_data)}건)")
     print("=" * 50)
